@@ -1,5 +1,5 @@
 Feature: admin-tools over HTTP
-  Every tool under /ee-admin/ is served by the site's nginx/php and protected by the global admin-tools auth (htpasswd/default_admin_tools) in nginx-proxy. Requests go to the host's public IP so the global whitelist (the frontend network's subnet, usually 10.1.0.0/16) does not apply; 127.0.0.1 arrives from the network's gateway and bypasses auth.
+  Every tool under /ee-admin/ is served by the site's nginx/php and protected by the global admin-tools auth (htpasswd/default_admin_tools) in nginx-proxy. Requests go to the host's public IP, which the global whitelist (the frontend network's subnet, usually 10.1.0.0/16) does not cover, so they need the admin-tools login unless a scenario whitelists that IP.
 
   Scenario: /ee-admin/ is protected even before admin-tools are enabled
     Given the site 'bh-admin-tools-command-9.test' exists, created with '--type=php'
@@ -69,11 +69,14 @@ Feature: admin-tools over HTTP
       | /ee-admin/status          | pool:              |
       | /ee-admin/ping            | pong               |
 
-  Scenario Outline: Whitelisted clients reach the tools without credentials
-    Given the site 'bh-admin-tools-command-9.test' exists, created with '--type=php'
-      And admin-tools are enabled on 'bh-admin-tools-command-9.test'
-      And I send requests via 127.0.0.1
-    When I request 'http://bh-admin-tools-command-9.test<path>' until it returns 200 within 60 seconds
+  # The site's own whitelist replaces the global one for it, so only this site lets the public IP through.
+  Scenario Outline: A client on the site's whitelist reaches the tools without credentials
+    Given the site 'bh-admin-tools-command-24.test' exists, created with '--type=php'
+      And admin-tools are enabled on 'bh-admin-tools-command-24.test'
+      And the site 'bh-admin-tools-command-24.test' whitelists the public IP
+      And I send requests via the public IP
+      And I use no basic auth
+    When I request 'http://bh-admin-tools-command-24.test<path>' until it returns 200 within 60 seconds
     Then the response body should match '<regex>'
 
     Examples:
@@ -167,13 +170,13 @@ Feature: admin-tools over HTTP
       And the response body should not contain 'Warning'
 
   # Fixed in v4.13.2 (EasyEngine/admin-tools-command#54): index.php also concatenated HTTP_HOST into its SQL. A Host under a wildcard alias reaches the site with quotes
-  # and parentheses intact and whitelisted clients need no credentials, so it was a boolean oracle over the EE database.
+  # and parentheses intact, so it was a boolean oracle over the EE database.
   # No `>` in the payloads: nginx 1.29+ rejects it in Host with a 400 before the request reaches the site.
   Scenario: A crafted Host header under a wildcard alias does not change the index lookup
     Given the site 'bh-admin-tools-command-21.test' exists, created with '--type=php --cache --alias-domains="*.bh-admin-tools-command-21-wild.test"'
       And admin-tools are enabled on 'bh-admin-tools-command-21.test'
-      And I send requests via 127.0.0.1
-      And I use no basic auth
+      And I send requests via the public IP
+      And I use the global admin-tools credentials
     When I request 'http://bh-admin-tools-command-21.test/ee-admin/' until it returns 200 within 60 seconds
     Then the response body should contain '<a href="pra">pra</a>'
     When I request 'http://bh-admin-tools-command-21.test/ee-admin/' with the Host header "x'AND(1=2)AND'.bh-admin-tools-command-21-wild.test"
