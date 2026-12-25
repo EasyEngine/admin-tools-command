@@ -25,10 +25,6 @@ Feature: admin-tools with and without the global default_admin_tools auth
     Given I use the global admin-tools credentials
     When I request 'http://bh-admin-tools-command-14.test/ee-admin/phpinfo.php' until it returns 200 within 60 seconds
     Then the response body should contain 'PHP Version'
-    Given I use no basic auth
-      And I send requests via 127.0.0.1
-    When I request 'http://bh-admin-tools-command-14.test/ee-admin/phpinfo.php'
-    Then the response code should be 200
 
   Scenario: Enabling keeps an existing admin-tools auth
     Given admin-tools are disabled on 'bh-admin-tools-command-14.test'

@@ -58,7 +58,7 @@ Suite for `ee admin-tools` (package `easyengine/admin-tools-command`). Run it li
 | HTTP: `/ee-admin/`, `index.php`, `phpinfo.php`, `opcache-gui.php`, `pma/`, `nginx_status`, `status`, `ping` with credentials | http: "Each tool is served with the admin-tools credentials" |
 | HTTP: `pra/` (listed and served only with fullpage cache) | http: "The index lists the tools but not phpRedisAdmin on a site without cache"; serving `pra/` is not covered yet: phpRedisAdmin v1.27.0 answers 403 without a configured login (its scenario comes back with the fix) |
 | HTTP: 401 without / with wrong credentials, realm "Admin Tools" | http: "Each tool requires the admin-tools credentials from outside the whitelist" |
-| HTTP: whitelisted client (127.0.0.1) without credentials | http: "Whitelisted clients reach the tools without credentials"; auth: first scenario |
+| HTTP: whitelisted client without credentials | http: "A client on the site's whitelist reaches the tools without credentials" |
 | HTTP: `/ee-admin/` protected and 404 before enabling; status pages available without enabling | http: "/ee-admin/ is protected even before admin-tools are enabled", "Status pages are served by the site config ..." |
 | HTTP: tools 404 after disable | disable: "Tools are no longer served once disabled, status pages still are"; wordpress: "Tools are no longer served on a WordPress site once disabled, status pages still are" |
 | HTTP on a WordPress site: every tool, plus the status pages from site-type-wp's own `main.conf` | wordpress: "Each tool and status page is served on a WordPress site" |
@@ -98,7 +98,7 @@ The suspected bugs found while writing this suite were verified against `develop
 
 ## Sites and runtime
 
-Sites are `bh-admin-tools-command-<n>.test` (n = 1–23, plus the alias `bh-admin-tools-command-13-alias.test` and the wildcard alias `*.bh-admin-tools-command-21-wild.test`). A site is created on first use in a feature (`Given the site … exists, created with …`) and shared by the feature's scenarios; `@AfterFeature` deletes only sites with the `bh-admin-tools-command-` prefix. `admin-tools are enabled/disabled on …` converge the state (DB flag and container mounts) so scenarios stay independent.
+Sites are `bh-admin-tools-command-<n>.test` (n = 1–24, plus the alias `bh-admin-tools-command-13-alias.test` and the wildcard alias `*.bh-admin-tools-command-21-wild.test`). A site is created on first use in a feature (`Given the site … exists, created with …`) and shared by the feature's scenarios; `@AfterFeature` deletes only sites with the `bh-admin-tools-command-` prefix. `admin-tools are enabled/disabled on …` converge the state (DB flag and container mounts) so scenarios stay independent.
 
 Estimated runtime: about 20–25 minutes for the whole suite (20 php sites and 2 WordPress sites at ~20–40 s each to create and delete, ~40 enable/disable runs at ~10 s, HTTP polling), plus 1–2 minutes for the `@network` fresh install.
 

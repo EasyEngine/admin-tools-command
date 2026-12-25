@@ -911,12 +911,15 @@ class FeatureContext implements Context
 	}
 
 	/**
-	 * Requests from 127.0.0.1 reach the proxy from the frontend network's gateway, which the global whitelist lets through.
+	 * A site whitelist replaces the global one for that site; site delete removes it.
 	 *
-	 * @Given I send requests via 127.0.0.1
+	 * @Given the site :site whitelists the public IP
 	 */
-	public function iSendRequestsViaLocalhost() {
-		$this->request_ip = '127.0.0.1';
+	public function theSiteWhitelistsThePublicIp( $site ) {
+		$result = EE::launch( 'bin/ee auth update ' . escapeshellarg( $site ) . ' --ip=' . escapeshellarg( self::public_ip() ), false, true );
+		if ( 0 !== $result->return_code ) {
+			throw new Exception( "Could not whitelist the public IP on $site:\n" . $result->stdout . $result->stderr );
+		}
 	}
 
 	/**
